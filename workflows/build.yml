@@ -1,0 +1,29 @@
+name: Build DLL (MSVC)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: # Позволяет запускать вручную
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Setup MSBuild
+      uses: microsoft/setup-msbuild@v2
+
+    - name: Build DLL (Release | x64)
+      # Замените MinecraftCheat.sln и MinecraftCheat на ваши реальные имена
+      run: msbuild MinecraftCheat.sln /p:Configuration=Release /p:Platform=x64
+
+    - name: Upload DLL Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: MinecraftCheat-DLL
+        # Путь к готовой DLL зависит от структуры вашего проекта.
+        # Обычно это x64/Release/YourProjectName.dll
+        path: x64/Release/*.dll
