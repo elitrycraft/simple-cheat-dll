@@ -16,7 +16,10 @@ jobs:
     - name: Compile DLL
       shell: pwsh
       run: |
-        # 1. Находим путь к Visual Studio через vswhere
+        # 1. Удаляем строку #include "pch.h" из исходника, чтобы не падало
+        (Get-Content dllmain.cpp) -notmatch '#include "pch.h"' | Set-Content dllmain.cpp
+
+        # 2. Находим путь к Visual Studio через vswhere
         $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
         $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
         
@@ -25,11 +28,11 @@ jobs:
             exit 1
         }
 
-        # 2. Формируем путь к vcvarsall.bat
+        # 3. Формируем путь к vcvarsall.bat
         $vcvars = Join-Path $vsPath "VC\Auxiliary\Build\vcvarsall.bat"
         Write-Host "Using vcvarsall: $vcvars"
 
-        # 3. Запускаем компиляцию через cmd, так как vcvarsall - это bat-файл
+        # 4. Запускаем компиляцию
         $compileCmd = "`"$vcvars`" x64 && cl.exe -LD -EHsc -Y- -D_USRDLL dllmain.cpp -link -DLL -OUT:simple-cheat-dll.dll"
         cmd.exe /c $compileCmd
         
