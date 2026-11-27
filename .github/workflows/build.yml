@@ -13,16 +13,30 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
-    - name: Setup MSBuild
-      uses: microsoft/setup-msbuild@v2
-
     - name: Compile DLL
-      # Используем cmd для вызова vcvarsall и компиляции.
-      # Заменили / на - в аргументах для совместимости.
-      shell: cmd
+      shell: pwsh
       run: |
-        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64
-        cl.exe -LD -EHsc -Y- -D_USRDLL dllmain.cpp -link -DLL -OUT:simple-cheat-dll.dll
+        # 1. Находим путь к Visual Studio через vswhere
+        $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+        $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+        
+        if (-not $vsPath) {
+            Write-Error "Visual Studio with C++ tools not found!"
+            exit 1
+        }
+
+        # 2. Формируем путь к vcvarsall.bat
+        $vcvars = Join-Path $vsPath "VC\Auxiliary\Build\vcvarsall.bat"
+        Write-Host "Using vcvarsall: $vcvars"
+
+        # 3. Запускаем компиляцию через cmd, так как vcvarsall - это bat-файл
+        $compileCmd = "`"$vcvars`" x64 && cl.exe -LD -EHsc -Y- -D_USRDLL dllmain.cpp -link -DLL -OUT:simple-cheat-dll.dll"
+        cmd.exe /c $compileCmd
+        
+        if ($LASTEXITCODE -ne 0) {
+            Write-Error "Compilation failed with exit code $LASTEXITCODE"
+            exit $LASTEXITCODE
+        }
 
     - name: Upload DLL Artifact
       uses: actions/upload-artifact@v4
