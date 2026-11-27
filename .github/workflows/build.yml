@@ -3,7 +3,7 @@ name: Build DLL (MSVC)
 on:
   push:
     branches: [ main ]
-  workflow_dispatch: # Позволяет запускать вручную
+  workflow_dispatch:
 
 jobs:
   build:
@@ -13,18 +13,16 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
-    - name: Setup MSBuild and Developer Command Prompt
+    - name: Setup MSBuild
       uses: microsoft/setup-msbuild@v2
 
     - name: Compile DLL
-      # Используем cl.exe напрямую. 
-      # /LD - создать DLL
-      # /EHsc - обработка исключений C++
-      # /Y- - отключить обязательное использование pch.h
-      # /D_USRDLL - макрос для экспорта DLL
-      # /link /DLL - линковка как DLL
+      # Используем cmd для вызова vcvarsall и компиляции.
+      # Заменили / на - в аргументах для совместимости.
+      shell: cmd
       run: |
-        cl.exe /LD /EHsc /Y- /D_USRDLL dllmain.cpp /link /DLL /OUT:simple-cheat-dll.dll
+        call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64
+        cl.exe -LD -EHsc -Y- -D_USRDLL dllmain.cpp -link -DLL -OUT:simple-cheat-dll.dll
 
     - name: Upload DLL Artifact
       uses: actions/upload-artifact@v4
