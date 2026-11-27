@@ -16,7 +16,7 @@ jobs:
     - name: Compile DLL
       shell: pwsh
       run: |
-        # 1. Удаляем строку #include "pch.h" из исходника, чтобы не падало
+        # 1. Удаляем строку #include "pch.h" из исходника
         (Get-Content dllmain.cpp) -notmatch '#include "pch.h"' | Set-Content dllmain.cpp
 
         # 2. Находим путь к Visual Studio через vswhere
@@ -32,8 +32,10 @@ jobs:
         $vcvars = Join-Path $vsPath "VC\Auxiliary\Build\vcvarsall.bat"
         Write-Host "Using vcvarsall: $vcvars"
 
-        # 4. Запускаем компиляцию
-        $compileCmd = "`"$vcvars`" x64 && cl.exe -LD -EHsc -Y- -D_USRDLL dllmain.cpp -link -DLL -OUT:simple-cheat-dll.dll"
+        # 4. Запускаем компиляцию. 
+        # Добавили user32.lib для GetAsyncKeyState.
+        # Итоговый файл будет называться simple-cheat-dll.dll
+        $compileCmd = "`"$vcvars`" x64 && cl.exe -LD -EHsc -Y- -D_USRDLL dllmain.cpp -link -DLL user32.lib -OUT:simple-cheat-dll.dll"
         cmd.exe /c $compileCmd
         
         if ($LASTEXITCODE -ne 0) {
