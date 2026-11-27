@@ -3,7 +3,7 @@ name: Build DLL (MSVC)
 on:
   push:
     branches: [ main ]
-  workflow_dispatch:
+  workflow_dispatch: # Позволяет запускать вручную
 
 jobs:
   build:
@@ -13,19 +13,22 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
-    - name: Setup MSBuild
+    - name: Setup MSBuild and Developer Command Prompt
       uses: microsoft/setup-msbuild@v2
 
-    - name: Build DLL (Release | x64)
-      run: msbuild simple-cheat-dll.sln /p:Configuration=Release /p:Platform=x64
+    - name: Compile DLL
+      # Используем cl.exe напрямую. 
+      # /LD - создать DLL
+      # /EHsc - обработка исключений C++
+      # /Y- - отключить обязательное использование pch.h
+      # /D_USRDLL - макрос для экспорта DLL
+      # /link /DLL - линковка как DLL
+      run: |
+        cl.exe /LD /EHsc /Y- /D_USRDLL dllmain.cpp /link /DLL /OUT:simple-cheat-dll.dll
 
     - name: Upload DLL Artifact
       uses: actions/upload-artifact@v4
       with:
         name: simple-cheat-dll
-        # Проверьте реальный путь после сборки. Часто это:
-        # x64\Release\*.dll   или   bin\x64\Release\*.dll
-        path: |
-          x64/Release/*.dll
-          bin/x64/Release/*.dll
+        path: simple-cheat-dll.dll
         if-no-files-found: error
